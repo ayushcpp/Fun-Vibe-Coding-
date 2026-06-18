@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Rasengan AR Generator | Chakra Laboratory</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Cinzel:wght@600;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script
+      src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"
+      crossorigin="anonymous"
+    ></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <div id="flash-overlay"></div>
+    <div id="shockwave"></div>
+    <div id="ambient-glow"></div>
+    <video id="webcam" autoplay playsinline></video>
+    <div id="hand-glow"></div>
+    <div id="canvas-container"></div>
+    <div id="hand-warning">
+      <span class="warning-icon"><i class="fa-solid fa-circle-notch fa-spin"></i></span>
+      <span class="warning-text">Initializing Camera...</span>
+    </div>
+    <div id="hand-label-badge">RIGHT HAND</div>
+
+    <div class="hud-container">
+      <header class="hud-header">
+        <h1 class="logo"><span>CHAKRA</span> LAB</h1>
+        <p class="subtitle">Nature Transformation System</p>
+      </header>
+      <div class="mode-tabs">
+        <button
+          class="tab-btn"
+          id="tab-inspect"
+          onclick="switchTabMode('inspect')"
+        >
+          <i class="fa-solid fa-cube"></i> Inspect
+        </button>
+        <button
+          class="tab-btn active"
+          id="tab-webcam"
+          onclick="switchTabMode('webcam')"
+        >
+          <i class="fa-solid fa-camera"></i> AR Hand Cam
+        </button>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <i class="fa-solid fa-circle-nodes"></i> Chakra Nature
+        </div>
+        <div class="nature-grid">
+          <button
+            class="nature-btn active"
+            data-nature="wind"
+            style="--btn-color: #00d2ff; --btn-color-rgb: 0, 210, 255"
+          >
+            <span class="icon"><i class="fa-solid fa-wind"></i></span>
+            <span class="label">Wind Style</span>
+          </button>
+          <button
+            class="nature-btn"
+            data-nature="fire"
+            style="--btn-color: #ff4500; --btn-color-rgb: 255, 69, 0"
+          >
+            <span class="icon"><i class="fa-solid fa-fire-flame-curved"></i></span>
+            <span class="label">Fire Style</span>
+          </button>
+        </div>
+      </div>
+      <div class="panel" id="panel-formulation">
+        <div class="panel-title">
+          <i class="fa-solid fa-burst"></i> Jutsu Formulation
+        </div>
+        <div class="form-selector">
+          <div class="form-option active" data-form="normal">
+            <div class="option-title">Standard Rasengan</div>
+            <div class="option-desc">Highly concentrated spiraling sphere.</div>
+          </div>
+          <div class="form-option" data-form="oodama">
+            <div class="option-title">Oodama Rasengan</div>
+            <div class="option-desc">Enlarged form. Massive chakra output.</div>
+          </div>
+          <div class="form-option" data-form="shuriken">
+            <div class="option-title">Rasenshuriken</div>
+            <div class="option-desc">Wind-style blades. Unstable, lethal.</div>
+          </div>
+        </div>
+      </div>
+      <div class="panel ui-hide" id="panel-sliders">
+        <div class="panel-title">
+          <i class="fa-solid fa-sliders"></i> Chakra Resonance
+        </div>
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Density (Particles)</span><span id="density-val">1500</span>
+          </div>
+          <input
+            type="range"
+            id="slider-density"
+            min="250"
+            max="3000"
+            step="250"
+            value="1500"
+          />
+        </div>
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Rotation Speed</span><span id="speed-val">1.0x</span>
+          </div>
+          <input
+            type="range"
+            id="slider-speed"
+            min="0.2"
+            max="3.0"
+            step="0.1"
+            value="1.0"
+          />
+        </div>
+        <div class="slider-group">
+          <div class="slider-header">
+            <span>Instability</span><span id="instability-val">1.0x</span>
+          </div>
+          <input
+            type="range"
+            id="slider-instability"
+            min="0.0"
+            max="3.0"
+            step="0.1"
+            value="1.0"
+          />
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <i class="fa-solid fa-chart-simple"></i> Sealing Diagnostics
+        </div>
+        <div class="diag-container">
+          <canvas id="visualizer-canvas" width="280" height="50"></canvas>
+          <div class="diag-stats">
+            <div class="stat-item">
+              <span class="stat-lbl">Containment Stability:</span>
+              <span class="stat-val" id="diag-stability">98.4%</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-lbl">Chakra Concentration:</span>
+              <span class="stat-val" id="diag-concentration">14,280 CP</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="action-footer">
+        <button
+          id="btn-audio"
+          class="control-circle-btn"
+          title="Toggle Sound FX"
+        >
+          <i class="fa-solid fa-volume-xmark"></i>
+          <span class="sound-wave-indicator"
+            ><span></span><span></span><span></span></span
+          >
+        </button>
+        <button id="btn-charge" class="action-btn charge-btn">
+          <span class="btn-lbl"><i class="fa-solid fa-bolt"></i> HOLD CHARGE</span>
+        </button>
+        <button id="btn-impact" class="action-btn impact-btn">
+          <span class="btn-lbl"><i class="fa-solid fa-explosion"></i> IMPACT</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="instructions-overlay">
+      <div class="instruction-item">
+        <span class="key">Drag</span> Orbit Camera
+      </div>
+      <div class="instruction-item"><span class="key">Scroll</span> Zoom</div>
+      <div class="instruction-item">
+        <span class="key">Space</span> Charge (Hold)
+      </div>
+      <div class="instruction-item">
+        <span class="key">Click Ball</span> Detonate
+      </div>
+    </div>
+  </body>
+</html>
